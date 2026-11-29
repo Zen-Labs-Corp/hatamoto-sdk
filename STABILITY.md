@@ -13,7 +13,7 @@ the name is given. Where it is project policy only, the text says so. Paths in c
 |---|---|---|
 | Product (the `hatamoto` binary) | `vX.Y.Z`, git tag `vX.Y.Z` | `v1.1.0` |
 | Go module for the product source | `hatamoto.dev/core`, git tag `backend/vX.Y.Z`, created by `scripts/tag-release.sh` | follows the product |
-| Plugin SDK (`hatamoto.dev/sdk`) | semantic, git tag `vA.B.C` in the public `Zen-Labs-Corp/hatamoto-sdk` repository, exported from this repository by `scripts/publish-sdk.sh` | `0.28.1` |
+| Plugin SDK (`hatamoto.dev/sdk`) | semantic, git tag `vA.B.C` in the public `Zen-Labs-Corp/hatamoto-sdk` repository, exported from this repository by `scripts/publish-sdk.sh` | `0.30.0` |
 | Plugin manifest | the `sdk` range in `plugin.json` | follows the SDK |
 | Theme contract | `data-hm-contract` on `<html>` | `1` |
 | HTTP API | `/api/v1` path prefix | `v1` |
@@ -38,6 +38,7 @@ Levels:
 | Host functions, the `hm_call` envelope, error codes and payload schemas | stable (pre-1.0 rules) | SDK rule | `docs/PLUGIN_API.md` (Host functions, Payload schemas) |
 | Hook names (actions, filters, export naming) | stable (pre-1.0 rules) | SDK rule | `docs/PLUGIN_API.md` (Hooks and exports) |
 | Permissions | stable (pre-1.0 rules) | permission rule | `docs/PLUGIN_API.md` (Permissions), `docs/SECURITY_MODEL.md` |
+| Plugin database (`db.query`, `db.exec`, the `plugin_<name>` schema): PostgreSQL 16+ SQL | stable (pre-1.0 rules) | SDK rule; the PostgreSQL floor rises only in a major SDK | "Plugin database" below, `docs/PLUGIN_API.md` (Own data) |
 | Theme contract: required layouts and partials (`base.html`, `page.html`, `404.html`, `error.html`, and the partials `head`, `header`, `nav`, `footer`, `section`, `scripts`; see `docs/THEMES.md`), optional layouts, `data-hm-contract`, `theme.json`, template functions, `PageView` fields, section schemas | stable (pre-1.0 rules) | product rule | `docs/THEMES.md` |
 | Widget packs | stable (pre-1.0 rules) | product rule | `docs/WIDGET_PACKS.md` |
 | Builder data sources | stable (pre-1.0 rules) | SDK rule for the plugin side, product rule for the widget side | `docs/WIDGET_PACKS.md` (Data sources), `docs/BUILDER.md` |
@@ -70,6 +71,10 @@ The 0.24.0 bump is additive over 0.23: the `page_paths` manifest field (at most 
 The 0.25.0 bump is additive over 0.24: the `comments.read` permission (a new permission for a new capability, not a warning permission), the `comment.created`, `comment.approved`, `comment.spam` and `comment.deleted` actions with the `CommentEvent` type, the `comment.check` filter with the `CommentCheck` type and `CommentCheckMaxScore`, and the `comments.thread` and `comments.counts` host functions with `CommentItem`, `CommentThread` and `CommentCounts`. Nothing is delivered or registered without the grant, so existing plugins are unaffected. A comment event carries no email, hash, IP address, user agent, spam score or raw body. `comment.check` receives `body`, `link_domains` and `body_hash` and may only add to the spam score: `score` is 0 to 100 (negative counts as 0), the host maps the sum onto its own scale, and any failure holds the comment for moderation. A plugin that asks for `comments.read` declares `^0.25`, because an older host refuses the unknown permission name. There is no write function for comments.
 
 The 0.26.0 bump is additive over 0.25: the `license` manifest field (`""` or `"commercial"`; a new install refuses any other value, while an installed plugin that carries one, even a non-string, keeps loading as a normal plugin), the `License` type and the `LicenseCommercial` constant. Existing plugins are unaffected. A host whose edition registered a plugin key installs and loads a commercial plugin only when the key signed it and the edition entitles it by plugin name; the trusted keys, the unsigned opt-in, the developer index and the plugin directory never admit one, and any failure refuses the plugin. A host older than 0.26 ignores the field, so a commercial plugin declares `^0.26` or later and install refuses a range that admits an older host.
+
+The 0.30.0 bump is additive over 0.29: the permission `data.seal` (not a warning permission) and the host functions `data.seal` and `data.open`, which seal a plugin's own values with a key derived from the server secret. Hatamoto implements them from v1.4.7. A plugin that relies on them declares `^0.30`: an older host refuses the unknown permission, so the plugin never runs where they are missing. Existing plugins are unaffected.
+
+The 0.29.0 bump is additive over 0.28: the permission `comments.identity` (a warning permission; the manifest must also hold `comments.read` and declare `entity_schema`), the host functions `comments.identity.ensure` and `comments.identity.revoke`, and the `commenter_session` field of a public route response, which let a plugin sign visitors in as commenters it vouches for (an account of its own, no email). A plugin that relies on them declares `^0.29`: an older host refuses the unknown permission. Existing plugins are unaffected.
 
 The 0.28.0 bump is additive over 0.27: the manifest field `standing_approval.create.link_fields` (at most 8 top-level keys of plain `format: uri` fields of the create schemas; in an approved run's automatic creates each may hold one strict `https://` link, and the owner sees the fields on the approval line). A plugin that relies on it declares `^0.28`: an older host ignores the field and its creates with links wait for review. Existing plugins are unaffected.
 
@@ -122,14 +127,22 @@ The change rules in the table are:
 - **Product rule**: at least two product minors and at least 90 days between the notice and the
   removal, whichever is later.
 
+### Exception: the registry directory sections
+
+The minor release after core 1.4.6 removes, without the notice period of the product rule, these parts of the
+theme contract: the `plugin_directory` and `theme_directory` section schemas, the optional `registry` layout
+(the `/plugins/<name>` and `/themes/<name>` detail pages) and the `PageView` fields `Registry`, `PluginDirectory`
+and `ThemeDirectory`. The owner granted this because the project's own site, the one known user, has moved to a
+plugin. Pages that still use the sections render nothing visible. A theme template that reads the removed fields fails at execution, so a theme should delete such templates. It is not a precedent.
+
 ## SDK versions and `CompatibleWith`
 
 The `sdk` range in `plugin.json` is the handshake between a plugin and a host. A host serves its own
 SDK version (`sdk.Version`) and every version in `sdk.CompatibleWith`, and refuses a plugin whose range
 matches none of them.
 
-- Every 0.x SDK minor from 0.5 stays served until SDK 1.0. Today `Version` is `0.28.1` and
-  `CompatibleWith` is `0.5.0` to `0.28.0`. Dropping an entry is a breaking change and is announced like
+- Every 0.x SDK minor from 0.5 stays served until SDK 1.0. Today `Version` is `0.30.0` and
+  `CompatibleWith` is `0.5.0` to `0.29.0`. Dropping an entry is a breaking change and is announced like
   any other.
 - A newer host serves older ranges. An older host refuses a newer range: a host that serves 0.22 refuses
   a plugin that declares `^0.23`. Declare the oldest range your plugin needs.
@@ -159,6 +172,24 @@ matches none of them.
 - `Manifest.Validate` accepts any known permission under any `sdk` range; the range does not gate a
   permission. A plugin that declares `site.scripts` under `^0.11` is valid, and a host that predates the
   permission rejects it as unknown. `^0.12` only says "built for SDK 0.12".
+
+## Plugin database (`db`)
+
+The plugin data contract is PostgreSQL. A plugin granted `db` writes PostgreSQL 16+ SQL and runs it
+through `db.exec` and `db.query`, in its own schema `plugin_<name>` (see `docs/PLUGIN_API.md`, Own data).
+
+- **Covered:** the PostgreSQL 16+ dialect, `db.exec` and `db.query`, and the `plugin_<name>` schema.
+- **Not covered:** the SQL guard. It is defence in depth, not the boundary, and it may tighten in any
+  release. A statement it refuses answers `blocked`.
+- **The floor.** The minimum PostgreSQL version rises only in a major SDK release.
+- **No portable layer.** There is no promise that plugin SQL runs on any other database, and SQLite is
+  not supported (`docs/ROADMAP.md`). Optional portable helpers (for example a table or a queue) may
+  come after SDK 1.0, as an addition next to `db`.
+- **Managed PostgreSQL.** Creating plugin roles needs `CREATEROLE`, which the application role should
+  not hold. On a managed cluster, run `deploy/sql/role-admin-bootstrap.sql` once with the provider's
+  admin role (`NOSUPERUSER CREATEROLE CREATEDB`); see
+  [`docs/site/operate/managed-postgresql.md`](https://hatamoto.dev/docs/operate/managed-postgresql).
+  Without it, `db.*` answers `unavailable` and everything else keeps working.
 
 ## The `site.scripts` drift
 
