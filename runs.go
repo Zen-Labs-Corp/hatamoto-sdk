@@ -24,6 +24,9 @@ const (
 	// manifest may not list more.
 	MaxRunHosts = 32
 
+	// MaxSuggestFields caps the fields of one Suggest.
+	MaxSuggestFields = 32
+
 	// MaxStandingFields caps the fields and the schemas of a standing approval.
 	MaxStandingFields = 16
 	// MaxStandingLinkFields caps standing_approval.create.link_fields.
@@ -63,6 +66,10 @@ type Run struct {
 	// Proposes lists the proposal kinds the run may submit with
 	// changeset.propose.
 	Proposes []string `json:"proposes,omitempty"`
+	// Suggests lists the schemas whose entries the run may suggest field
+	// edits to with changeset.entity.suggest (SDK 0.32). It needs the
+	// entities.read permission.
+	Suggests []Suggest `json:"suggests,omitempty"`
 	// Cron names a cron job that starts this run on its schedule instead of
 	// calling the job's hook. It needs StandingApproval and an approval the
 	// owner has given; without one the tick does nothing.
@@ -86,6 +93,11 @@ type StandingApproval struct {
 	// Create opts the rule in to publishing new entries by itself. Without
 	// it a run that creates anything waits for the owner.
 	Create *StandingCreate `json:"create,omitzero"`
+	// ReadStore lets the cron started run of an approved rule read the
+	// plugin's own storage (kv.get, kv.list, db.query in a read-only
+	// transaction) in the transform phase. Shown to the owner and part of
+	// the approved rule. SDK 0.32: declare ^0.32.
+	ReadStore bool `json:"read_store,omitzero"`
 }
 
 // StandingCreate lets an approved run publish new entries of Schemas, at
@@ -115,6 +127,11 @@ func (m Manifest) validateStanding(r Run) error {
 		return fmt.Errorf("sdk: plugin %q: run %q: a run with a standing_approval takes no inputs", m.Name, r.Name)
 	case sa.MaxPerHour < 0 || sa.MaxPerHour > DefaultStandingPerHour:
 		return fmt.Errorf("sdk: plugin %q: run %q: standing_approval.max_per_hour %d outside 0..%d", m.Name, r.Name, sa.MaxPerHour, DefaultStandingPerHour)
+	}
+	if sa.ReadStore {
+		if ok, _ := Satisfies("0.31.0", m.SDK); ok {
+			return fmt.Errorf("sdk: plugin %q: run %q: standing_approval.read_store needs SDK 0.32: declare \"sdk\": \"^0.32\"", m.Name, r.Name)
+		}
 	}
 	lists := map[string][]string{"fields": sa.Fields, "schemas": sa.Schemas}
 	if c := sa.Create; c != nil {
@@ -362,6 +379,9 @@ type SEO struct {
 	MetaDescription string `json:"meta_description,omitempty"`
 	Canonical       string `json:"canonical,omitempty"`
 	Robots          string `json:"robots,omitempty"`
+	// MetaTitleExact prints MetaTitle as written, without the site name. It is
+	// ignored without a meta title. SDK 0.32; an older host refuses the unknown member, so declare ^0.32 to rely on it.
+	MetaTitleExact bool `json:"meta_title_exact,omitempty,omitzero"`
 }
 
 // EntityUpsert stages the creation or update of an entity. SourceKey is the

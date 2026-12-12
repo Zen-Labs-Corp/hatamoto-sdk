@@ -198,6 +198,10 @@ func TestWireGuestRunArgs(t *testing.T) {
 	check("media attach", err, sdk.FnChangesetMediaAttach, `{"source_key":"k","handle":"h"}`)
 	_, err = MediaAlt(call, sdk.MediaAlt{MediaID: "m"})
 	check("media alt", err, sdk.FnChangesetMediaAlt, `{"media_id":"m","alt":""}`)
+	_, err = SuggestEdit(call, "e1", map[string]any{"phone": "<1>", "a": 2})
+	check("suggest", err, sdk.FnChangesetEntitySuggest, `{"entity_id":"e1","fields":{"a":2,"phone":"\u003c1\u003e"}}`)
+	_, err = Suggestions(call, []string{"e1", "e2"})
+	check("suggestions", err, sdk.FnChangesetEntitySuggestions, `{"entity_ids":["e1","e2"]}`)
 	_, err = MenuUpsert(call, sdk.MenuUpsert{SourceKey: "k", Slug: "s", Name: "N", Items: []sdk.MenuItem{{Label: "l", Children: []sdk.MenuItem{{Label: "c", URL: "/u"}}}}})
 	check("menu", err, sdk.FnChangesetMenuUpsert, `{"source_key":"k","slug":"s","name":"N","items":[{"label":"l","children":[{"label":"c","url":"/u"}]}]}`)
 	_, err = RedirectUpsert(call, sdk.RedirectUpsert{SourceKey: "k", From: "/a", To: "/b"})
@@ -530,7 +534,7 @@ var wireCases = []struct{ typ, state, want string }{
 	{"Limits", "full", `{"memory_pages":1,"hook_timeouts_ms":{"k":1},"max_instances":1,"max_output_bytes":1}`},
 	{"Limits", "edge", `{}`},
 	{"Manifest", "zero", `{"name":"","version":"","sdk":"","limits":{}}`},
-	{"Manifest", "full", `{"name":"s\u003c","version":"s\u003c","sdk":"s\u003c","description":"s\u003c","license":"s\u003c","config":{"k":"s\u003c"},"allowed_hosts":["s\u003c"],"permissions":["s\u003c"],"routes":[{"method":"s\u003c","path":"s\u003c","public":true,"roles":["s\u003c"]}],"cron":[{"name":"s\u003c","every":"s\u003c"}],"cookies":["s\u003c"],"redirect_paths":["s\u003c"],"page_paths":["s\u003c"],"page_query":["s\u003c"],"page_path_prefixes":["s\u003c"],"entity_schema":"s\u003c","entity_fields":["s\u003c"],"request_headers":["s\u003c"],"csp":{"frame_src":["s\u003c"],"img_src":["s\u003c"],"script_src":["s\u003c"],"connect_src":["s\u003c"]},"render_page":{"full_blocks":true},"access_provider":true,"funcs":["s\u003c"],"ui":{"title":"s\u003c","entry":"s\u003c","roles":["s\u003c"],"allow":["s\u003c"]},"builder_sources":[{"name":"s\u003c","label":"s\u003c","kind":"s\u003c","class":"s\u003c","params":[{"name":"s\u003c","label":"s\u003c","type":"s\u003c","options":[{"value":"s\u003c","label":"s\u003c"}]}]}],"runs":[{"name":"s\u003c","title":"s\u003c","inputs":[{"name":"s\u003c","label":"s\u003c","type":"s\u003c","required":true,"options":["s\u003c"]}],"stages":["s\u003c"],"proposes":["s\u003c"],"cron":"s\u003c","standing_approval":{"fields":["s\u003c"],"schemas":["s\u003c"],"max_per_hour":1,"create":{"schemas":[],"max_per_hour":1}}}],"limits":{"memory_pages":1,"hook_timeouts_ms":{"k":1},"max_instances":1,"max_output_bytes":1},"settings_schema":{"a":1}}`},
+	{"Manifest", "full", `{"name":"s\u003c","version":"s\u003c","sdk":"s\u003c","description":"s\u003c","license":"s\u003c","config":{"k":"s\u003c"},"allowed_hosts":["s\u003c"],"redirect_hosts":["s\u003c"],"permissions":["s\u003c"],"routes":[{"method":"s\u003c","path":"s\u003c","public":true,"roles":["s\u003c"]}],"cron":[{"name":"s\u003c","every":"s\u003c"}],"cookies":["s\u003c"],"redirect_paths":["s\u003c"],"page_paths":["s\u003c"],"page_query":["s\u003c"],"page_path_prefixes":["s\u003c"],"entity_schema":"s\u003c","entity_fields":["s\u003c"],"request_headers":["s\u003c"],"csp":{"frame_src":["s\u003c"],"img_src":["s\u003c"],"script_src":["s\u003c"],"connect_src":["s\u003c"]},"render_page":{"full_blocks":true,"sections":["s\u003c"]},"access_provider":true,"shares_identity":true,"funcs":["s\u003c"],"ui":{"title":"s\u003c","entry":"s\u003c","roles":["s\u003c"],"allow":["s\u003c"]},"builder_sources":[{"name":"s\u003c","label":"s\u003c","kind":"s\u003c","class":"s\u003c","params":[{"name":"s\u003c","label":"s\u003c","type":"s\u003c","options":[{"value":"s\u003c","label":"s\u003c"}]}]}],"runs":[{"name":"s\u003c","title":"s\u003c","inputs":[{"name":"s\u003c","label":"s\u003c","type":"s\u003c","required":true,"options":["s\u003c"]}],"stages":["s\u003c"],"proposes":["s\u003c"],"suggests":[{"schema":"s\u003c","fields":["s\u003c"]}],"cron":"s\u003c","standing_approval":{"fields":["s\u003c"],"schemas":["s\u003c"],"max_per_hour":1,"create":{"schemas":[],"max_per_hour":1},"read_store":true}}],"limits":{"memory_pages":1,"hook_timeouts_ms":{"k":1},"max_instances":1,"max_output_bytes":1},"settings_schema":{"a":1}}`},
 	{"Manifest", "edge", `{"name":"","version":"","sdk":"","csp":{},"render_page":{},"ui":{"title":""},"limits":{},"settings_schema":{}}`},
 	{"Manifest", "edge null", `{"name":"","version":"","sdk":"","csp":{},"render_page":{},"ui":{"title":""},"limits":{},"settings_schema":null}`},
 	{"Manifest", "edge empty string", `{"name":"","version":"","sdk":"","csp":{},"render_page":{},"ui":{"title":""},"limits":{},"settings_schema":""}`},
@@ -547,7 +551,7 @@ var wireCases = []struct{ typ, state, want string }{
 	{"BuilderOption", "full", `{"value":"s\u003c","label":"s\u003c"}`},
 	{"BuilderOption", "edge", `{"value":""}`},
 	{"PageOptions", "zero", `{}`},
-	{"PageOptions", "full", `{"full_blocks":true}`},
+	{"PageOptions", "full", `{"full_blocks":true,"sections":["s\u003c"]}`},
 	{"PageOptions", "edge", `{}`},
 	{"Route", "zero", `{"method":"","path":""}`},
 	{"Route", "full", `{"method":"s\u003c","path":"s\u003c","public":true,"roles":["s\u003c"]}`},
@@ -559,10 +563,10 @@ var wireCases = []struct{ typ, state, want string }{
 	{"CronJob", "full", `{"name":"s\u003c","every":"s\u003c"}`},
 	{"CronJob", "edge", `{"name":"","every":""}`},
 	{"Run", "zero", `{"name":"","title":"","stages":null}`},
-	{"Run", "full", `{"name":"s\u003c","title":"s\u003c","inputs":[{"name":"s\u003c","label":"s\u003c","type":"s\u003c","required":true,"options":["s\u003c"]}],"stages":["s\u003c"],"proposes":["s\u003c"],"cron":"s\u003c","standing_approval":{"fields":["s\u003c"],"schemas":["s\u003c"],"max_per_hour":1,"create":{"schemas":["s\u003c"],"max_per_hour":1,"link_fields":["s\u003c"]}}}`},
+	{"Run", "full", `{"name":"s\u003c","title":"s\u003c","inputs":[{"name":"s\u003c","label":"s\u003c","type":"s\u003c","required":true,"options":["s\u003c"]}],"stages":["s\u003c"],"proposes":["s\u003c"],"suggests":[{"schema":"s\u003c","fields":["s\u003c"]}],"cron":"s\u003c","standing_approval":{"fields":["s\u003c"],"schemas":["s\u003c"],"max_per_hour":1,"create":{"schemas":["s\u003c"],"max_per_hour":1,"link_fields":["s\u003c"]},"read_store":true}}`},
 	{"Run", "edge", `{"name":"","title":"","stages":[],"standing_approval":{"fields":[],"schemas":[],"create":{"schemas":[],"max_per_hour":0}}}`},
 	{"StandingApproval", "zero", `{"fields":null,"schemas":null}`},
-	{"StandingApproval", "full", `{"fields":["s\u003c"],"schemas":["s\u003c"],"max_per_hour":1,"create":{"schemas":["s\u003c"],"max_per_hour":1,"link_fields":["s\u003c"]}}`},
+	{"StandingApproval", "full", `{"fields":["s\u003c"],"schemas":["s\u003c"],"max_per_hour":1,"create":{"schemas":["s\u003c"],"max_per_hour":1,"link_fields":["s\u003c"]},"read_store":true}`},
 	{"StandingApproval", "edge", `{"fields":[],"schemas":[],"create":{"schemas":[],"max_per_hour":0}}`},
 	{"RunInput", "zero", `{"name":"","label":""}`},
 	{"RunInput", "full", `{"name":"s\u003c","label":"s\u003c","type":"s\u003c","required":true,"options":["s\u003c"]}`},
@@ -629,10 +633,10 @@ var wireCases = []struct{ typ, state, want string }{
 	{"SlugTaken", "full", `{"taken":true}`},
 	{"SlugTaken", "edge", `{"taken":false}`},
 	{"SEO", "zero", `{}`},
-	{"SEO", "full", `{"meta_title":"s\u003c","meta_description":"s\u003c","canonical":"s\u003c","robots":"s\u003c"}`},
+	{"SEO", "full", `{"meta_title":"s\u003c","meta_description":"s\u003c","canonical":"s\u003c","robots":"s\u003c","meta_title_exact":true}`},
 	{"SEO", "edge", `{}`},
 	{"EntityUpsert", "zero", `{"source_key":"","schema":"","name":""}`},
-	{"EntityUpsert", "full", `{"source_key":"s\u003c","schema":"s\u003c","slug":"s\u003c","parent_key":"s\u003c","locale":"s\u003c","translation_of":"s\u003c","name":"s\u003c","attributes":{"a":1},"seo":{"meta_title":"s\u003c","meta_description":"s\u003c","canonical":"s\u003c","robots":"s\u003c"},"status":"s\u003c"}`},
+	{"EntityUpsert", "full", `{"source_key":"s\u003c","schema":"s\u003c","slug":"s\u003c","parent_key":"s\u003c","locale":"s\u003c","translation_of":"s\u003c","name":"s\u003c","attributes":{"a":1},"seo":{"meta_title":"s\u003c","meta_description":"s\u003c","canonical":"s\u003c","robots":"s\u003c","meta_title_exact":true},"status":"s\u003c"}`},
 	{"EntityUpsert", "edge", `{"source_key":"","schema":"","name":"","attributes":{},"seo":{}}`},
 	{"EntityUpsert", "edge null", `{"source_key":"","schema":"","name":"","attributes":null,"seo":{}}`},
 	{"EntityUpsert", "edge empty string", `{"source_key":"","schema":"","name":"","attributes":"","seo":{}}`},
@@ -717,8 +721,8 @@ var wireCases = []struct{ typ, state, want string }{
 	{"CommentDraft", "full", `{"commenter_key":"s\u003c","author_name":"s\u003c","schema":"s\u003c","reject":"s\u003c"}`},
 	{"CommentDraft", "edge", `{"commenter_key":"","author_name":"","schema":""}`},
 	{"AccessCheckValue", "zero", `{"cookies":null,"entity":{"id":"","schema_slug":"","slug":"","locale":"","name":"","status":"","version":0},"required":{"level":""}}`},
-	{"AccessCheckValue", "full", `{"cookies":{"k":"s\u003c"},"entity":{"id":"s\u003c","schema_slug":"s\u003c","slug":"s\u003c","locale":"s\u003c","name":"s\u003c","status":"s\u003c","version":1},"required":{"level":"s\u003c","tiers":["s\u003c"]},"granted":true,"level":"s\u003c"}`},
-	{"AccessCheckValue", "edge", `{"cookies":{},"entity":{"id":"","schema_slug":"","slug":"","locale":"","name":"","status":"","version":0},"required":{"level":""}}`},
+	{"AccessCheckValue", "full", `{"cookies":{"k":"s\u003c"},"entity":{"id":"s\u003c","schema_slug":"s\u003c","slug":"s\u003c","locale":"s\u003c","name":"s\u003c","status":"s\u003c","version":1},"media":{"id":"s\u003c"},"required":{"level":"s\u003c","tiers":["s\u003c"]},"granted":true,"level":"s\u003c"}`},
+	{"AccessCheckValue", "edge", `{"cookies":{},"entity":{"id":"","schema_slug":"","slug":"","locale":"","name":"","status":"","version":0},"media":{"id":""},"required":{"level":""}}`},
 	{"AccessRequirement", "zero", `{"level":""}`},
 	{"AccessRequirement", "full", `{"level":"s\u003c","tiers":["s\u003c"]}`},
 	{"AccessRequirement", "edge", `{"level":""}`},

@@ -130,6 +130,18 @@ var (
 	// timeout, busy plugin, open breaker or malformed answer as not granted
 	// (fail closed): the visitor gets the part before the cut.
 	AccessCheck = Filter[AccessCheckValue]{"access.check"}
+
+	// AccessVisitor (SDK 0.32) asks the access provider for the current
+	// visitor's level and tiers, and optionally subject and email. The host
+	// calls only the provider, with its declared cookies, and treats any
+	// failure as public.
+	AccessVisitor = Filter[AccessVisitorValue]{"access.visitor"}
+
+	// AccessGate (SDK 0.33) asks the access provider for the gate data of a
+	// visitor who is not granted a gated entry: plans, prices, trial, the
+	// viewer's plan and the checkout and signup actions. The host also calls it
+	// without a session cookie. Any failure keeps the gate as it was (fail open).
+	AccessGate = Filter[AccessGateValue]{"access.gate"}
 )
 
 // ActionNames and FilterNames list every built-in hook, in a stable order.
@@ -141,7 +153,7 @@ var (
 	}
 	FilterNames = []string{
 		JSONLDEnrich.Name, SitemapURLsF.Name, RenderHead.Name, RenderPage.Name, EntityBeforeSave.Name, BuilderData.Name, RenderSiteGraph.Name, RequestRedirect.Name,
-		CommentCheckF.Name, CommentDraftF.Name, AccessCheck.Name,
+		CommentCheckF.Name, CommentDraftF.Name, AccessCheck.Name, AccessVisitor.Name, AccessGate.Name,
 	}
 )
 

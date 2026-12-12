@@ -38,7 +38,7 @@ const (
 	ErrUnavailable      = "unavailable" // the backing service is not configured or reachable
 	ErrInternal         = "internal"
 	ErrUnknownFunction  = "unknown_function"
-	ErrPhaseDenied      = "phase_denied" // the function is not available in this run phase, or outside a run
+	ErrPhaseDenied      = "phase_denied" // the function is not available in this run phase, outside a run, or outside the context it allows (access.visitor: the plugin's own public route or render.page)
 	ErrNotOwned         = "not_owned"    // the object belongs to the owner or another source; a run may not change it
 )
 
@@ -81,7 +81,7 @@ const (
 
 	FnSettingsGet     = "settings.get"     // {} -> the plugin's own settings object
 	FnLog             = "log"              // {level, message}
-	FnMailSend        = "mail.send"        // {to[], subject, text?, html?}
+	FnMailSend        = "mail.send"        // MailSendArgs -> {sent}
 	FnHTTPFetch       = "http.fetch"       // {method?, url, headers?, body?, body_b64?, timeout_ms?} -> {status, headers, body, body_b64?}
 	FnPackagesInspect = "packages.inspect" // {url, signer_key?} -> InspectResult
 	FnKVGet           = "kv.get"           // {key} -> {found, value}
@@ -257,6 +257,27 @@ type EntityDeleteArgs struct {
 	ID string `json:"id"`
 }
 
+// Header names mail.send accepts in MailSendArgs.Headers (SDK 0.32), and the
+// only List-Unsubscribe-Post value.
+const (
+	HeaderListUnsubscribe     = "List-Unsubscribe"
+	HeaderListUnsubscribePost = "List-Unsubscribe-Post"
+	ListUnsubscribeOneClick   = "List-Unsubscribe=One-Click"
+)
+
+// MailSendArgs is the argument of mail.send. Headers (SDK 0.32) may hold only
+// List-Unsubscribe (1 to 4 comma-separated <https://...> or <mailto:...> URIs)
+// and List-Unsubscribe-Post (exactly List-Unsubscribe=One-Click, only with an
+// https List-Unsubscribe URI); any other name is refused with invalid_argument.
+// An older host refuses the unknown member, so a plugin that sends it declares ^0.32.
+type MailSendArgs struct {
+	To      []string          `json:"to"`
+	Subject string            `json:"subject"`
+	Text    string            `json:"text,omitempty"`
+	HTML    string            `json:"html,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
+}
+
 // CommentsThreadArgs is the argument of comments.thread.
 type CommentsThreadArgs struct {
 	EntityID    string `json:"entity_id"`
@@ -321,7 +342,7 @@ const (
 	FnBufferList     = "buffer.list"      // transform: {prefix?, after?, limit?} -> {keys, next}
 	FnMediaImportURL = "media.import_url" // fetch: {url, filename?} -> {handle}
 
-	FnSiteInfo          = "site.info"           // transform: {} -> SiteInfo
+	FnSiteInfo          = "site.info"           // any hook; in runs transform only: {} -> SiteInfo
 	FnEntitiesSlugTaken = "entities.slug_taken" // transform: {schema, slug, locale?} -> {taken}
 
 	FnChangesetEntityUpsert   = "changeset.entity.upsert"   // transform: EntityUpsert -> UpsertResult
@@ -333,6 +354,9 @@ const (
 	FnChangesetDelete         = "changeset.delete"          // transform: {kind, source_key} -> UpsertResult
 	FnChangesetPropose        = "changeset.propose"         // transform: Proposal -> {}
 	FnChangesetMediaAlt       = "changeset.media.alt"       // transform: MediaAlt -> UpsertResult
+
+	FnChangesetEntitySuggest     = "changeset.entity.suggest"     // transform: EntitySuggest -> UpsertResult
+	FnChangesetEntitySuggestions = "changeset.entity.suggestions" // fetch, transform: SuggestionQuery -> SuggestionStates
 )
 
 // HTTPRequest is the input of an `http_handle` export: a request to one of the
