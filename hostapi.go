@@ -148,6 +148,31 @@ func ValidIdentityAccount(s string) bool {
 	return true
 }
 
+// Host function of the SDK 0.35 contract. A plugin that calls it declares ^0.35.
+const (
+	// events.emit: EventEmitArgs -> EventEmitResult. Any hook, not in runs. The
+	// event must be declared in the manifest's emits; no permission is needed.
+	FnEventsEmit = "events.emit"
+)
+
+// EventEmitArgs publishes one declared event. Payload must match the event's
+// schema and stay within MaxEventPayloadBytes. Key (at most MaxEventKeyBytes)
+// makes the emit idempotent: a second emit with the same key from the same
+// plugin stores nothing. The event is stored only when the hook call that
+// emitted it returns without an error.
+type EventEmitArgs struct {
+	Name    string         `json:"name"`
+	Payload jsontext.Value `json:"payload"`
+	Key     string         `json:"key,omitzero"`
+}
+
+// EventEmitResult reports whether the emit was accepted for this call. Stored is
+// false for a key already emitted earlier in the same call; a key stored by an
+// earlier call is dropped silently after the call and still reports true.
+type EventEmitResult struct {
+	Stored bool `json:"stored"`
+}
+
 // Host functions of the SDK 0.30 contract (Hatamoto v1.4.7 and later). A plugin
 // that calls them declares ^0.30: an older host refuses the data.seal permission.
 const (
@@ -276,6 +301,12 @@ type MailSendArgs struct {
 	Text    string            `json:"text,omitempty"`
 	HTML    string            `json:"html,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
+	// Private (SDK 0.36) keeps the body out of the site's email log and masks
+	// the recipients there; the log still records that the mail went out, with
+	// its subject. Set it for a mail that carries what a visitor sent, and keep
+	// personal data out of the subject. An older host refuses the member, so a
+	// plugin that sends it declares ^0.36.
+	Private bool `json:"private,omitzero"`
 }
 
 // CommentsThreadArgs is the argument of comments.thread.

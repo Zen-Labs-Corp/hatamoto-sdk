@@ -154,6 +154,17 @@ type Manifest struct {
 	// 2 to 256 bytes, otherwise the PagePaths rules. At most MaxPagePathPrefixes. The
 	// host refuses "/" and prefixes under paths core serves. Matching pages are uncached.
 	PagePathPrefixes []string `json:"page_path_prefixes,omitempty"`
+	// PagePathFallback (SDK 0.34): for a path under one of PagePathPrefixes that
+	// resolves to no page, the host renders the base page (the prefix without its
+	// trailing slash) and serves it only when render.page claims the path
+	// (PageContext.PathFound). Needs at least one prefix; declare ^0.34.
+	PagePathFallback bool `json:"page_path_fallback,omitzero"`
+	// Emits (SDK 0.35) declares the events the plugin publishes with events.emit,
+	// each named "<plugin>.<event>" with a payload schema. Declare ^0.35.
+	Emits []EventDecl `json:"emits,omitempty"`
+	// Subscribes (SDK 0.35) lists events of other plugins ("<plugin>.<event>")
+	// the plugin receives through its on_event_<plugin>_<event> export. Declare ^0.35.
+	Subscribes []string `json:"subscribes,omitempty"`
 	// EntitySchema (SDK 0.27) is the one entity schema the plugin writes
 	// (entities.write.own) and moderates comments on (comments.moderate). The package
 	// ships it as schemas/<slug>.json. Requires entities.write.own.
@@ -162,6 +173,11 @@ type Manifest struct {
 	// on EntitySchema; the name and status are always writable. At most
 	// MaxEntityFields keys of [a-z][a-z0-9_]*, 1 to 64 bytes. Requires EntitySchema.
 	EntityFields []string `json:"entity_fields,omitempty"`
+	// UsesTypes (SDK 0.35) lists the content types the plugin reads or renders,
+	// each with the field fingerprint (the four hex digits after "@" in
+	// "slug@xxxx") it was built against. The site reports a type change that
+	// moves the fingerprint. At most MaxUsesTypes entries. Declare ^0.35.
+	UsesTypes []TypeUse `json:"uses_types,omitempty"`
 
 	// RequestHeaders are extra request header names (for example a webhook
 	// signature) passed to this plugin's routes, on top of the fixed list.
@@ -707,6 +723,12 @@ func (m Manifest) Validate() error {
 	if err := m.validateSuggests(); err != nil {
 		return err
 	}
+	if err := m.validateEvents(); err != nil {
+		return err
+	}
+	if err := m.validateUsesTypes(); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -853,6 +875,9 @@ func (m Manifest) validateCapabilities() error {
 		return err
 	}
 	if err := m.validatePagePathPrefixes(); err != nil {
+		return err
+	}
+	if err := m.validatePagePathFallback(); err != nil {
 		return err
 	}
 	if err := m.validatePageSections(); err != nil {
